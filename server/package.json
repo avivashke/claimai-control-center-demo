@@ -1,0 +1,20 @@
+{
+  "name": "claimai-sqlite-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local SQLite backend for ClaimAI Control Center",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "nodemailer": "^10.6.1",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "sql.js": "^1.10.0",
+    "whatsapp-web.js": "^1.28.0"
+  }
+}

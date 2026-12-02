@@ -1,0 +1,80 @@
+[
+  {
+    "id": "demo-table-onboarding",
+    "name": "Enterprise Onboarding Tracker (Demo)",
+    "description": "Sample dynamic table generated via AI Table Studio using synthetic data",
+    "category": "Onboarding",
+    "columns": [
+      {
+        "id": "col_agency",
+        "key": "agency",
+        "label": "Agency Name",
+        "type": "text"
+      },
+      {
+        "id": "col_stage",
+        "key": "stage",
+        "label": "Stage",
+        "type": "status"
+      },
+      {
+        "id": "col_claims",
+        "key": "monthly_claims",
+        "label": "Monthly Claims",
+        "type": "number"
+      },
+      {
+        "id": "col_owner",
+        "key": "owner",
+        "label": "Owner",
+        "type": "text"
+      }
+    ],
+    "rows": [
+      {
+        "id": "r1",
+        "agency": "Apex Insurance Agency",
+        "stage": "IT Review",
+        "monthly_claims": 145,
+        "owner": "Demo Admin"
+      },
+      {
+        "id": "r2",
+        "agency": "Meridian Risk Partners",
+        "stage": "Live",
+        "monthly_claims": 210,
+        "owner": "Demo Admin"
+      },
+      {
+        "id": "r3",
+        "agency": "Horizon Claims Management",
+        "stage": "Training",
+        "monthly_claims": 340,
+        "owner": "Demo Editor"
+      },
+      {
+        "id": "r4",
+        "agency": "Atlas Claims Group",
+        "stage": "Live",
+        "monthly_claims": 420,
+        "owner": "Demo Admin"
+      },
+      {
+        "id": "r5",
+        "agency": "Keystone Insurance Hub",
+        "stage": "Expanded",
+        "monthly_claims": 260,
+        "owner": "Demo Admin"
+      },
+      {
+        "id": "r6",
+        "agency": "Beacon Legal & Claims",
+        "stage": "Security Approved",
+        "monthly_claims": 160,
+        "owner": "Demo Editor"
+      }
+    ],
+    "createdAt": "2026-11-20T10:00:00Z",
+    "updatedAt": "2026-12-01T10:00:00Z"
+  }
+]

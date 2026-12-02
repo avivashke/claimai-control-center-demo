@@ -1,0 +1,128 @@
+[
+  {
+    "clientId": "demo-client-001",
+    "clientName": "Apex Insurance Agency",
+    "name": "Omer Malka",
+    "role": "Account Manager",
+    "phone": "050-000-2001",
+    "email": "team01@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-002",
+    "clientName": "Meridian Risk Partners",
+    "name": "Shira Azulay",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2002",
+    "email": "team02@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-003",
+    "clientName": "Horizon Claims Management",
+    "name": "Itai Katz",
+    "role": "Account Manager",
+    "phone": "050-000-2003",
+    "email": "team03@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-004",
+    "clientName": "NorthStar Auto Appraisers",
+    "name": "Gal Yosef",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2004",
+    "email": "team04@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-005",
+    "clientName": "Summit Legal Partners",
+    "name": "Ron Amar",
+    "role": "Account Manager",
+    "phone": "050-000-2005",
+    "email": "team05@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-006",
+    "clientName": "Vanguard Fleet Services",
+    "name": "Michal Ohayon",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2006",
+    "email": "team06@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-007",
+    "clientName": "ClearPath Brokers",
+    "name": "Amit Gabbay",
+    "role": "Account Manager",
+    "phone": "050-000-2007",
+    "email": "team07@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-008",
+    "clientName": "Atlas Claims Group",
+    "name": "Noga Hadad",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2008",
+    "email": "team08@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-009",
+    "clientName": "Pinnacle Mobility Center",
+    "name": "Eitan Ben-David",
+    "role": "Account Manager",
+    "phone": "050-000-2009",
+    "email": "team09@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-010",
+    "clientName": "Silverline Adjusters",
+    "name": "Lior Shapiro",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2010",
+    "email": "team10@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-011",
+    "clientName": "Beacon Legal & Claims",
+    "name": "Yuval Goldstein",
+    "role": "Account Manager",
+    "phone": "050-000-2011",
+    "email": "team11@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-012",
+    "clientName": "Keystone Insurance Hub",
+    "name": "Eden Klein",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2012",
+    "email": "team12@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-013",
+    "clientName": "Orion Auto Diagnostics",
+    "name": "Ido Rosen",
+    "role": "Account Manager",
+    "phone": "050-000-2013",
+    "email": "team13@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  },
+  {
+    "clientId": "demo-client-014",
+    "clientName": "Crestview Underwriters",
+    "name": "Hila Segal",
+    "role": "IT & Operations Lead",
+    "phone": "050-000-2014",
+    "email": "team14@demo-agency.example",
+    "note": "Primary implementation stakeholder (synthetic demo contact)."
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "demo-admin",
+    "email": "admin@demo.example",
+    "name": "Demo Admin",
+    "role": "admin",
+    "avatarUrl": "",
+    "permissions": {
+      "canEditCrm": true,
+      "canEditProduct": true,
+      "canEditTables": true,
+      "canManageUsers": true
+    },
+    "isActive": true,
+    "createdAt": "2026-11-01T00:00:00Z",
+    "lastLogin": "2026-12-02T09:00:00Z"
+  },
+  {
+    "id": "demo-editor",
+    "email": "editor@demo.example",
+    "name": "Demo Editor",
+    "role": "editor",
+    "avatarUrl": "",
+    "permissions": {
+      "canEditCrm": true,
+      "canEditProduct": true,
+      "canEditTables": true,
+      "canManageUsers": false
+    },
+    "isActive": true,
+    "createdAt": "2026-11-01T00:00:00Z",
+    "lastLogin": "2026-12-02T09:00:00Z"
+  },
+  {
+    "id": "demo-viewer",
+    "email": "viewer@demo.example",
+    "name": "Demo Viewer (Read-Only)",
+    "role": "viewer",
+    "avatarUrl": "",
+    "permissions": {
+      "canEditCrm": false,
+      "canEditProduct": false,
+      "canEditTables": false,
+      "canManageUsers": false
+    },
+    "isActive": true,
+    "createdAt": "2026-11-01T00:00:00Z",
+    "lastLogin": "2026-12-02T09:00:00Z"
+  }
+]
