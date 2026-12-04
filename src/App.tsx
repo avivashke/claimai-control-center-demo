@@ -16,6 +16,12 @@ import { GoogleLoginModal } from './components/Auth/GoogleLoginModal';
 import { DatabaseSettings } from './components/DatabaseSettings';
 import { FloatingAIChat } from './components/AI/FloatingAIChat';
 import { MeetingAlert } from './components/CRM/MeetingAlert';
+import { AccessibilityWidget } from './components/Compliance/AccessibilityWidget';
+import {
+  ClaimAILegalDoc,
+  LegalComplianceModal,
+  PrivacyStorageBanner,
+} from './components/Compliance/LegalCompliance';
 import { 
   initDatabase, 
   getClients, 
@@ -55,6 +61,8 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<AppTheme>(() => {
     return (localStorage.getItem('claimai_theme') as AppTheme) || 'dark';
   });
+  const [legalDoc, setLegalDoc] = useState<ClaimAILegalDoc>(null);
+  const [a11yOpen, setA11yOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -486,6 +494,14 @@ export const App: React.FC = () => {
 
   return (
     <div style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-main)' }} className="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white transition-colors" dir="rtl">
+      <a href="#main-content" className="skip-link">
+        דלג לתוכן הראשי
+      </a>
+
+      {/* Persistent Synthetic Data Legal Disclaimer */}
+      <div role="note" aria-label="הבהרת הדגמה פומבית" className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-200">
+        סביבת הדגמה פומבית עם נתונים סינתטיים בלבד (ללא פרטי לקוחות אמיתיים) · נא לא להזין מידע אישי רגיש
+      </div>
       
       {/* Top Sticky Header */}
       <Header
@@ -523,7 +539,7 @@ export const App: React.FC = () => {
       <MeetingAlert onOpenCalendar={() => setActiveTab('myday')} />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-[1920px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-[1920px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
             <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
@@ -656,24 +672,52 @@ export const App: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setA11yOpen(true)}
+              className="underline hover:text-white transition-colors"
+            >
+              תפריט נגישות
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalDoc('accessibility')}
+              className="underline hover:text-white transition-colors"
+            >
+              הצהרת נגישות (ת״י 5568)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalDoc('privacy')}
+              className="underline hover:text-white transition-colors"
+            >
+              מדיניות פרטיות (תיקון 13)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalDoc('terms')}
+              className="underline hover:text-white transition-colors"
+            >
+              תנאי שימוש וגילוי הדגמה
+            </button>
             {canManageUsers && (
               <button
+                type="button"
                 onClick={() => setActiveTab('admin')}
                 className="text-amber-400 hover:text-amber-300 font-semibold transition-colors"
               >
                 פורטל אדמין
               </button>
             )}
-            <span>·</span>
             <button
+              type="button"
               onClick={() => setActiveTab('database')}
               className="hover:text-blue-400 transition-colors"
             >
               הגדרות מסד נתונים
             </button>
-            <span>·</span>
-            <span className="font-mono text-slate-500">v1.3.0</span>
+            <span className="font-mono text-slate-400">v1.3.0</span>
           </div>
         </div>
       </footer>
@@ -745,6 +789,14 @@ export const App: React.FC = () => {
         onSelectTicket={(t) => setSelectedTicket(t)}
         onNavigateTab={(tab) => setActiveTab(tab)}
       />
+
+      <AccessibilityWidget
+        externalOpen={a11yOpen}
+        onExternalClose={() => setA11yOpen(false)}
+        onOpenStatement={() => setLegalDoc('accessibility')}
+      />
+      <PrivacyStorageBanner onOpenPrivacy={() => setLegalDoc('privacy')} />
+      <LegalComplianceModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
 
     </div>
   );

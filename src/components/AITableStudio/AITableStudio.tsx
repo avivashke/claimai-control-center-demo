@@ -52,21 +52,26 @@ export const AITableStudio: React.FC<AITableStudioProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load sample users_export data
+  // Load 100% synthetic sample users_export data (never real customer PII)
   const handleLoadSampleUsersExport = () => {
-    setUserPrompt('עבד את נתוני משתמשי הפלטפורמה של ClaimAI, חלק לסטטוסים לפי שימוש וימי ניסיון, ותרגם את כל העמודות לעברית מקצועית.');
+    setUserPrompt('עבד את נתוני הדמה של משתמשי ClaimAI, חלק לסטטוסים לפי שימוש וימי ניסיון, ותרגם את כל העמודות לעברית מקצועית.');
     setRawText(`ID\tFirst Name\tLast Name\tEmail\tCompany Name\tCompany Phone\tCase Count\tPlan\tTrial Days Left\tCreated At
-6afd94d75dd6a3f64675b8d1\tשילת אסתר\tקדם\teti@on-ins.com\tעפר נוסנבאום\t035377182\t1\tFree Trial\t0\t18.11.2026
-6afc153cc60c1f658ea96791\tשיינדי\tגרינבויים\toffice4@5377177.co.il\tפינקל סוכנויות לביטוח\t0524493579\t0\tFree Trial\t0\t17.11.2026
-6afc0a69c60c1f658ea7aa5d\tYossi\tRefaeli\tyr@5377177.co.il\tיוסף רפאלי סוכנות לביטוח\t0545232275\t6\tFree Trial\t5\t17.11.2026
-6afc034fc60c1f658ea6a168\tרנדה\tעתמה\tnorthstar.tviot@gmail.com\tסוכנות יוסף בחוס\t0525779577\t0\tFree Trial\t0\t17.11.2026
-6af2c08230d737ce3a2b81b1\tרחלי\tאסרף\thorizon@aslaw.net\tמשרד עורכי דין רחלי אסרף\t0522603972\t4\tFree Trial\t12\t14.11.2026`);
+demo00010000000000000001\tדנה\tלוי\tdana.demo@example.invalid\tסוכנות דמה א׳ בע״מ\t050-000-0001\t1\tFree Trial\t0\t18.11.2026
+demo00010000000000000002\tיואב\tכהן\tyoav.demo@example.invalid\tסוכנות דמה ב׳ לביטוח\t050-000-0002\t0\tFree Trial\t0\t17.11.2026
+demo00010000000000000003\tNoam\tMizrahi\tnoam.demo@example.invalid\tמזרחי ביטוח הדגמה\t050-000-0003\t6\tFree Trial\t5\t17.11.2026
+demo00010000000000000004\tרוני\tאברהמי\troni.demo@example.invalid\tשירותי תביעות דמה\t050-000-0004\t0\tFree Trial\t0\t17.11.2026
+demo00010000000000000005\tמיכל\tשפירא\tmichal.demo@example.invalid\tמשרד עורכי דין דמה\t050-000-0005\t4\tFree Trial\t12\t14.11.2026`);
     setSelectedFile(null);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('הקובץ גדול מדי (מגבלת הדגמה: עד 5MB)');
+        return;
+      }
+      setSelectedFile(file);
       setRawText('');
     }
   };
@@ -208,25 +213,35 @@ export const AITableStudio: React.FC<AITableStudioProps> = ({
         <div className="lg:col-span-2 space-y-4">
           
           {/* File Upload / Dropzone */}
-          <div 
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="העלאת קובץ אקסל או CSV לניתוח בסטודיו"
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
             className="cursor-pointer border-2 border-dashed border-slate-700 hover:border-purple-500/60 rounded-2xl p-6 bg-slate-900/50 hover:bg-slate-900/80 transition-all text-center space-y-2 group"
           >
             <input
               type="file"
+              aria-label="בחר קובץ Excel או CSV"
               ref={fileInputRef}
               onChange={handleFileChange}
               accept=".xlsx,.xls,.csv,.json"
               className="hidden"
             />
             <div className="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-              <Upload className="w-6 h-6" />
+              <Upload className="w-6 h-6" aria-hidden="true" />
             </div>
             <h3 className="text-sm font-bold text-white">
               {selectedFile ? `קובץ נבחר: ${selectedFile.name}` : 'גרור קובץ Excel / CSV לכאן או לחץ לבחירה'}
             </h3>
-            <p className="text-xs text-slate-400">
-              תומך ב- <span className="font-mono text-purple-300">users_export.xlsx</span>, קובצי אקסל של לקוחות, סוכנויות ונתוני מערכת
+            <p className="text-xs text-slate-300">
+              נתוני הדגמה סינתטיים בלבד — נא לא להעלות קבצים עם מידע אישי אמיתי של לקוחות (סעיף 11 לחוק הגנת הפרטיות).
             </p>
           </div>
 

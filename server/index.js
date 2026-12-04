@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const nodemailer = require('nodemailer');
@@ -9,9 +10,42 @@ const { DatabaseSync } = require('node:sqlite');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
+const HOST = process.env.HOST || '127.0.0.1';
+const LOCAL_API_TOKEN = (process.env.LOCAL_API_TOKEN || '').trim();
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 
-app.use(cors());
-app.use(express.json());
+app.use(cors({
+  origin(origin, cb) {
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    return cb(new Error('Origin not allowed by CORS'));
+  },
+  credentials: true,
+}));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+app.use(express.json({ limit: '2mb' }));
+
+function requireLocalAuth(req, res, next) {
+  if (!LOCAL_API_TOKEN) {
+    const addr = req.socket?.remoteAddress || '';
+    if (addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1') return next();
+    return res.status(401).json({ ok: false, error: 'LOCAL_API_TOKEN required for remote access' });
+  }
+  const auth = req.headers.authorization || '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const a = Buffer.from(bearer);
+  const b = Buffer.from(LOCAL_API_TOKEN);
+  if (a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b)) return next();
+  return res.status(401).json({ ok: false, error: 'Unauthorized' });
+}
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const DB_PATH = path.join(PROJECT_ROOT, 'claimai-local.sqlite');
@@ -288,44 +322,46 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'claimai-sqlite-server', db: DB_PATH, whatsappReady });
 });
 
-app.get('/api/whatsapp/qr', (_req, res) => {
+app.get('/api/whatsapp/qr', requireLocalAuth, (_req, res) => {
   res.json({ qr: whatsappQr, ready: whatsappReady });
 });
 
 // ========================================================
-// Auth code endpoints
+// Auth code endpoints (server-generated cryptographic OTP)
 // ========================================================
-app.post('/api/auth/send-code', async (req, res) => {
-  const { phone, code, type } = req.body;
-  if (!phone || !code || !type) {
-    return res.status(400).json({ success: false, message: 'חסרים פרמטרים: phone, code, type' });
+app.post('/api/auth/send-code', requireLocalAuth, async (req, res) => {
+  const { phone, type } = req.body;
+  if (!phone || !type) {
+    return res.status(400).json({ success: false, message: 'חסרים פרמטרים: phone, type' });
   }
+  const code = String(crypto.randomInt(100000, 1000000));
   try {
     storeAuthCodeDb(phone, code, type, phone, null);
     const message = `קוד אימות ClaimAI: ${code}\nהקוד תקף ל-10 דקות.`;
     try {
       await sendWhatsAppMessage(phone, message);
       res.json({ success: true, message: `קוד אימות נשלח בוואטסאפ ל-${phone}` });
-    } catch (err) {
-      res.json({ success: true, code, message: `הוואטסאפ לא זמין כרגע. הקוד הוא: ${code} (שמור לשימוש ידני). שגיאה: ${err.message}` });
+    } catch {
+      res.status(503).json({ success: false, message: 'שירות WhatsApp אינו זמין כרגע לשליחת קוד אימות.' });
     }
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-app.post('/api/auth/send-email-code', async (req, res) => {
-  const { email, code, type } = req.body;
-  if (!email || !code || !type) {
-    return res.status(400).json({ success: false, message: 'חסרים פרמטרים: email, code, type' });
+app.post('/api/auth/send-email-code', requireLocalAuth, async (req, res) => {
+  const { email, type } = req.body;
+  if (!email || !type) {
+    return res.status(400).json({ success: false, message: 'חסרים פרמטרים: email, type' });
   }
+  const code = String(crypto.randomInt(100000, 1000000));
   try {
     storeAuthCodeDb(email, code, type, null, email);
     try {
       await sendEmailCode(email, code, type);
       res.json({ success: true, message: `קוד אימות נשלח באימייל ל-${email}` });
-    } catch (err) {
-      res.json({ success: true, code, message: `שליחת האימייל נכשלה. הקוד הוא: ${code} (שמור לשימוש ידני). שגיאה: ${err.message}` });
+    } catch {
+      res.status(503).json({ success: false, message: 'שירות הדואר אינו זמין כרגע לשליחת קוד אימות.' });
     }
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -345,12 +381,12 @@ app.post('/api/auth/verify-code', (req, res) => {
 // ========================================================
 // Clients
 // ========================================================
-app.get('/api/clients', (_req, res) => {
+app.get('/api/clients', requireLocalAuth, (_req, res) => {
   const rows = db.prepare('SELECT * FROM clients ORDER BY createdDate DESC').all();
   res.json(rows.map(mapClientRow));
 });
 
-app.put('/api/clients/:id', (req, res) => {
+app.put('/api/clients/:id', requireLocalAuth, (req, res) => {
   const c = req.body;
   const now = new Date().toISOString().slice(0, 10);
   const stmt = db.prepare(`INSERT INTO clients (
@@ -377,7 +413,7 @@ app.put('/api/clients/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete('/api/clients/:id', (req, res) => {
+app.delete('/api/clients/:id', requireLocalAuth, (req, res) => {
   db.prepare('DELETE FROM clients WHERE id = @id').run({ id: req.params.id });
   res.json({ ok: true });
 });
@@ -385,12 +421,12 @@ app.delete('/api/clients/:id', (req, res) => {
 // ========================================================
 // Product Items
 // ========================================================
-app.get('/api/product-items', (_req, res) => {
+app.get('/api/product-items', requireLocalAuth, (_req, res) => {
   const rows = db.prepare('SELECT * FROM productItems ORDER BY openedDate DESC').all();
   res.json(rows.map(r => ({ ...r, completedDate: r.completedDate || undefined, notes: r.notes || undefined })));
 });
 
-app.put('/api/product-items/:id', (req, res) => {
+app.put('/api/product-items/:id', requireLocalAuth, (req, res) => {
   const t = req.body;
   const stmt = db.prepare(`INSERT INTO productItems (
     id, category, client, type, module, title, description, priority, status, owner, reportedBy,
@@ -414,12 +450,12 @@ app.put('/api/product-items/:id', (req, res) => {
 // ========================================================
 // Custom Tables
 // ========================================================
-app.get('/api/custom-tables', (_req, res) => {
+app.get('/api/custom-tables', requireLocalAuth, (_req, res) => {
   const rows = db.prepare('SELECT * FROM customTables ORDER BY createdAt DESC').all();
   res.json(rows.map(r => ({ ...r, columns: JSON.parse(r.columns || '[]'), rows: JSON.parse(r.rows || '[]') })));
 });
 
-app.put('/api/custom-tables/:id', (req, res) => {
+app.put('/api/custom-tables/:id', requireLocalAuth, (req, res) => {
   const t = req.body;
   const stmt = db.prepare(`INSERT INTO customTables (
     id, name, description, category, columns, rows, createdAt, updatedAt
@@ -437,7 +473,7 @@ app.put('/api/custom-tables/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete('/api/custom-tables/:id', (req, res) => {
+app.delete('/api/custom-tables/:id', requireLocalAuth, (req, res) => {
   db.prepare('DELETE FROM customTables WHERE id = @id').run({ id: req.params.id });
   res.json({ ok: true });
 });
@@ -445,7 +481,7 @@ app.delete('/api/custom-tables/:id', (req, res) => {
 // ========================================================
 // Users
 // ========================================================
-app.get('/api/users', (_req, res) => {
+app.get('/api/users', requireLocalAuth, (_req, res) => {
   const rows = db.prepare('SELECT * FROM users ORDER BY createdAt DESC').all();
   res.json(rows.map(r => ({
     ...r, permissions: JSON.parse(r.permissions || '{}'),
@@ -454,7 +490,7 @@ app.get('/api/users', (_req, res) => {
   })));
 });
 
-app.put('/api/users/:id', (req, res) => {
+app.put('/api/users/:id', requireLocalAuth, (req, res) => {
   const u = req.body;
   const stmt = db.prepare(`INSERT INTO users (
     id, email, name, role, permissions, isActive, createdAt, lastLogin, assignedClients
@@ -473,7 +509,7 @@ app.put('/api/users/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete('/api/users/:id', (req, res) => {
+app.delete('/api/users/:id', requireLocalAuth, (req, res) => {
   db.prepare('DELETE FROM users WHERE id = @id').run({ id: req.params.id });
   res.json({ ok: true });
 });
@@ -481,7 +517,7 @@ app.delete('/api/users/:id', (req, res) => {
 // ========================================================
 // Seed / reset
 // ========================================================
-app.post('/api/reset', (_req, res) => {
+app.post('/api/reset', requireLocalAuth, (_req, res) => {
   db.exec('DELETE FROM clients; DELETE FROM productItems; DELETE FROM customTables; DELETE FROM users; DELETE FROM auth_codes;');
   seedIfEmpty();
   res.json({ ok: true, message: 'Resetted to seed data' });
@@ -492,7 +528,7 @@ app.post('/api/reset', (_req, res) => {
 // ========================================================
 initWhatsApp();
 initEmailTransporter();
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`ClaimAI SQLite server listening on http://0.0.0.0:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`ClaimAI SQLite server listening on http://${HOST}:${PORT}`);
   console.log(`SQLite database file: ${DB_PATH}`);
 });

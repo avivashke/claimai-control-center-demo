@@ -983,16 +983,26 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({
       }
       const markdownLink = part.match(/^\[([^\]\n]+)\]\(([^)\s]+)\)$/);
       if (markdownLink) {
+        let safeHref = '';
+        try {
+          const u = new URL(markdownLink[2]);
+          if (u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:') {
+            safeHref = u.toString();
+          }
+        } catch {
+          safeHref = '';
+        }
+        if (!safeHref) return <span key={i}>{markdownLink[1]}</span>;
         return (
           <a
             key={i}
-            href={markdownLink[2]}
+            href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 max-w-full align-middle text-cyan-300 hover:text-cyan-200 underline underline-offset-2 break-all"
-            title={markdownLink[2]}
+            title={safeHref}
           >
-            <ExternalLink className="w-3 h-3 shrink-0" />
+            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span className="break-all">{markdownLink[1]}</span>
           </a>
         );
@@ -1034,11 +1044,17 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({
     } else if (action.type === 'whatsapp') {
       const cleanPhone = action.payload.replace(/\D/g, '');
       const waNumber = cleanPhone.startsWith('0') ? `972${cleanPhone.slice(1)}` : cleanPhone;
-      window.open(`https://wa.me/${waNumber}`, '_blank');
+      window.open(`https://wa.me/${waNumber}`, '_blank', 'noopener,noreferrer');
     } else if (action.type === 'call') {
-      window.open(`tel:${action.payload}`);
+      const cleanTel = action.payload.replace(/[^+\d-]/g, '');
+      if (cleanTel) window.open(`tel:${cleanTel}`);
     } else if (action.type === 'web_link') {
-      window.open(action.payload, '_blank');
+      try {
+        const u = new URL(action.payload);
+        if (u.protocol === 'https:' || u.protocol === 'http:') {
+          window.open(u.toString(), '_blank', 'noopener,noreferrer');
+        }
+      } catch { /* block unsafe schemes */ }
     }
   };
 
@@ -1422,19 +1438,21 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({
             >
               <input
                 type="text"
+                aria-label="הזן שאלה לעוזר ה-AI"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 placeholder="שאל כל דבר על לקוחות, תקלות, או בקש סיור..."
-                className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all"
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all"
                 disabled={isLoading}
               />
               <button
                 type="submit"
+                aria-label="שלח הודעה"
                 disabled={!inputMessage.trim() || isLoading}
                 className="p-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md disabled:opacity-40 transition-all hover:scale-105"
                 title="שלח הודעה"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
           )}

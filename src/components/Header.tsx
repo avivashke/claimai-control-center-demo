@@ -127,16 +127,21 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center justify-between h-20 gap-3 sm:gap-4">
           
           {/* Logo & Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3 cursor-pointer shrink-0" onClick={() => onTabChange('overview')}>
+          <button
+            type="button"
+            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer shrink-0 text-right"
+            onClick={() => onTabChange('overview')}
+            aria-label="חזרה לסקירה כללית"
+          >
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-md shadow-blue-500/20 border border-blue-400/30 shrink-0">
-              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-white" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <span className="font-extrabold text-lg sm:text-xl tracking-tight text-white font-sans">
                   Claim<span className="text-blue-400">AI</span>
                 </span>
-                <span className={`text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full border ${
+                <span className={`text-[10px] uppercase font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full border ${
                   isViewer
                     ? 'bg-purple-500/20 text-purple-300 border-purple-500/30'
                     : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
@@ -144,11 +149,11 @@ export const Header: React.FC<HeaderProps> = ({
                   {isViewer ? 'Viewer' : 'Hub'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden xl:block font-medium">
+              <p className="text-[11px] text-slate-300 hidden xl:block font-medium">
                 שליטה בלקוחות, מפת מוצר, סטודיו AI ופורטלים
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Global Quick Search with Autocomplete & Direct Jump */}
           <div ref={searchContainerRef} className="flex-1 min-w-[200px] sm:min-w-[280px] max-w-xl relative">
@@ -160,6 +165,7 @@ export const Header: React.FC<HeaderProps> = ({
               <input
                 ref={searchInputRef}
                 type="text"
+                aria-label="חיפוש מהיר של לקוח, חברה, טלפון, מודול או תקלה"
                 placeholder="חיפוש מהיר של לקוח, חברה, טלפון, מודול, תקלה..."
                 value={searchQuery}
                 onFocus={() => setIsSearchFocused(true)}
@@ -189,6 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
                     searchInputRef.current?.focus();
                   }}
                   className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-white hover:bg-slate-700/60 transition-colors"
+                  aria-label="נקה חיפוש"
                   title="נקה חיפוש"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -453,8 +460,10 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto py-3 border-t border-slate-800/80 no-scrollbar">
+        <nav aria-label="ניווט ראשי" className="flex items-center gap-1 sm:gap-2 overflow-x-auto py-3 border-t border-slate-800/80 no-scrollbar">
           <button
+            type="button"
+            aria-current={activeTab === 'overview' ? 'page' : undefined}
             onClick={() => onTabChange('overview')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === 'overview'
@@ -467,6 +476,8 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <button
+            type="button"
+            aria-current={activeTab === 'crm' ? 'page' : undefined}
             onClick={() => onTabChange('crm')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === 'crm'
@@ -482,6 +493,8 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <button
+            type="button"
+            aria-current={activeTab === 'myday' ? 'page' : undefined}
             onClick={() => onTabChange('myday')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === 'myday'
@@ -499,6 +512,8 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <button
+            type="button"
+            aria-current={activeTab === 'product' ? 'page' : undefined}
             onClick={() => onTabChange('product')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === 'product'
@@ -515,6 +530,8 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Custom Tables Tab */}
           <button
+            type="button"
+            aria-current={activeTab === 'custom_tables' ? 'page' : undefined}
             onClick={() => onTabChange('custom_tables')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
               activeTab === 'custom_tables'
@@ -532,6 +549,8 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Admin Portal Tab (Visible only to Admin or users with manage permission) */}
           {isAdmin && (
             <button
+              type="button"
+              aria-current={activeTab === 'admin' ? 'page' : undefined}
               onClick={() => onTabChange('admin')}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-all ${
                 activeTab === 'admin'
@@ -545,6 +564,8 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           <button
+            type="button"
+            aria-current={activeTab === 'database' ? 'page' : undefined}
             onClick={() => onTabChange('database')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all mr-auto ${
               activeTab === 'database'
@@ -552,10 +573,10 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             }`}
           >
-            <Database className="w-5 h-5 text-purple-400" />
+            <Database className="w-5 h-5 text-purple-400" aria-hidden="true" />
             <span>דאטה-בייס</span>
           </button>
-        </div>
+        </nav>
       </div>
     </header>
   );

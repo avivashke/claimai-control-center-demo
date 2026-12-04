@@ -1809,7 +1809,7 @@ textarea {
 [data-theme="espresso"] button.bg-gradient-to-r *,
 [data-theme="espresso"] a.bg-gradient-to-r,
 [data-theme="espresso"] a.bg-gradient-to-r * {
-  color: #e0e0e0 !important;
+  color: #ffffff !important;
 }
 
 [data-theme="espresso"] .bg-blue-600\/20 {
@@ -1901,6 +1901,71 @@ textarea {
   .meeting-alert-in {
     animation: none;
   }
+  .animate-ping,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========================================================
+   IS 5568 / WCAG 2.1 AA ACCESSIBILITY MODES
+   ======================================================== */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 16px;
+  z-index: 9999;
+  padding: 10px 16px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid #60a5fa !important;
+  outline-offset: 2px;
+}
+
+html[data-a11y-reduced-motion="true"] *,
+html[data-a11y-reduced-motion="true"] *::before,
+html[data-a11y-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+html[data-a11y-grayscale="true"] {
+  filter: grayscale(100%);
+}
+html[data-a11y-contrast="high"] body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+html[data-a11y-links="true"] a,
+html[data-a11y-links="true"] button,
+html[data-a11y-links="true"] h1,
+html[data-a11y-links="true"] h2,
+html[data-a11y-links="true"] h3 {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+html[data-a11y-readable="true"] body {
+  font-family: Arial, Tahoma, 'Segoe UI', sans-serif !important;
+  letter-spacing: 0.02em;
+}
+html[data-a11y-cursor="large"],
+html[data-a11y-cursor="large"] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 3 L26 14 L15 17 L12 28 Z' fill='%23ffffff' stroke='%23000000' stroke-width='2'/%3E%3C/svg%3E") 4 3, auto !important;
 }
 
 /* ========================================================

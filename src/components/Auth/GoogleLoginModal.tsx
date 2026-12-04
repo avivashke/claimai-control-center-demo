@@ -117,7 +117,13 @@ export const GoogleLoginModal: React.FC<LoginModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in-50 duration-150" dir="rtl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in-50 duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="כניסה למערכת"
+      dir="rtl"
+    >
       <div className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
         
         {/* Top Header Banner */}
@@ -126,10 +132,11 @@ export const GoogleLoginModal: React.FC<LoginModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="absolute left-4 top-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              aria-label="סגור חלון התחברות"
+              className="absolute left-4 top-4 p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
               title="סגור חלון"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center mx-auto shadow-lg shadow-blue-500/30 border border-blue-400/30">
@@ -242,10 +249,12 @@ export const GoogleLoginModal: React.FC<LoginModalProps> = ({
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute left-3 top-3 text-slate-500 hover:text-slate-300"
+                  className="absolute left-3 top-3 text-slate-400 hover:text-slate-200"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                 </button>
               </div>
             </div>

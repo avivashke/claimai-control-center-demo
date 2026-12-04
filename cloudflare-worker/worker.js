@@ -22,34 +22,101 @@ function getGroqKey(env) {
   return key.trim().replace(/^["']|["']$/g, '').replace(/[\r\n\t]/g, '');
 }
 
+const DEFAULT_ORIGINS = [
+  'https://claimai-demo.avivashke95.workers.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+function timingSafeEqualStr(a, b) {
+  const strA = String(a || '');
+  const strB = String(b || '');
+  const enc = new TextEncoder();
+  const bufA = enc.encode(strA);
+  const bufB = enc.encode(strB);
+  const len = Math.max(bufA.length, bufB.length);
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < len; i++) diff |= (bufA[i] || 0) ^ (bufB[i] || 0);
+  return diff === 0 && bufA.length > 0;
+}
+
+function buildSecurityCorsHeaders(request, env) {
+  const reqOrigin = request.headers.get('Origin') || '';
+  const configured = String(env.CORS_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s && s !== '*');
+  const allowlist = [...new Set([...DEFAULT_ORIGINS, ...configured])];
+  const headers = {
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-ClaimAI-Token',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Cache-Control': 'no-store',
+  };
+  if (reqOrigin && allowlist.includes(reqOrigin)) {
+    headers['Access-Control-Allow-Origin'] = reqOrigin;
+  }
+  return headers;
+}
+
+const workerRateBuckets = new Map();
+function checkWorkerRate(request, bucket, maxReq = 30, windowMs = 60_000) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  if (workerRateBuckets.size > 500) {
+    for (const [k, v] of workerRateBuckets.entries()) {
+      if (v.resetAt <= now) workerRateBuckets.delete(k);
+    }
+  }
+  const entry = workerRateBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    workerRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= maxReq;
+}
+
 export default {
   async fetch(request, env) {
-    const origin = env.CORS_ORIGIN || '*';
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-ClaimAI-Token',
-      'Access-Control-Max-Age': '86400',
-    };
+    const corsHeaders = buildSecurityCorsHeaders(request, env);
 
     // 1. CORS Preflight
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    // 2. Optional Auth Token Check
-    if (env.WORKER_SECRET_TOKEN) {
-      const authHeader = request.headers.get('Authorization') || request.headers.get('X-ClaimAI-Token') || '';
-      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-      if (token !== env.WORKER_SECRET_TOKEN) {
+    const url = new URL(request.url);
+    const isMutatingOrSync =
+      url.pathname === '/api/db/sync' ||
+      url.pathname === '/db/sync' ||
+      url.pathname === '/api/notes' ||
+      url.pathname === '/notes';
+
+    // 2. Auth Token Check (always enforced when WORKER_SECRET_TOKEN is set; required on write/delete sync endpoints)
+    const secretToken = String(env.WORKER_SECRET_TOKEN || '').trim();
+    const authHeader = request.headers.get('Authorization') || request.headers.get('X-ClaimAI-Token') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (secretToken) {
+      if (!timingSafeEqualStr(token, secretToken)) {
         return new Response(JSON.stringify({ error: 'Unauthorized: Invalid worker token' }), {
           status: 401,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
+    } else if (isMutatingOrSync && request.method !== 'GET') {
+      return new Response(JSON.stringify({ error: 'Server misconfigured: WORKER_SECRET_TOKEN is required for KV writes' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
-
-    const url = new URL(request.url);
 
     try {
       // 3. Health & Capabilities Check
@@ -101,7 +168,19 @@ export default {
         }
 
         if (request.method === 'POST') {
+          if (!checkWorkerRate(request, 'db_sync', 15, 60_000)) {
+            return new Response(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }), {
+              status: 429,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
           const body = await request.text();
+          if (body.length > 1024 * 1024) {
+            return new Response(JSON.stringify({ ok: false, error: 'Payload exceeds 1MB limit' }), {
+              status: 413,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
           if (kv) {
             await kv.put('claimai_shared_db', body);
           }
@@ -197,7 +276,7 @@ export default {
             ok: testRes.ok,
             status: testRes.status,
             model,
-            keyPrefix: apiKey.slice(0, 6) + '...' + apiKey.slice(-4),
+            configured: true,
             response: jsonBody,
           }), {
             status: testRes.ok ? 200 : 502,
@@ -213,6 +292,9 @@ export default {
 
       // 4. POST /api/chat - AI Copilot & CRM Strategic Assistant
       if (request.method === 'POST' && url.pathname === '/api/chat') {
+        if (!checkWorkerRate(request, 'ai_chat', 25, 60_000)) {
+          return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
         const body = await request.json();
         const reply = await handleAIChat(body, env);
         return new Response(JSON.stringify(reply), {
@@ -223,6 +305,9 @@ export default {
 
       // 5. POST /api/client-advice - Deep Client Notes & Engagement Analyzer
       if (request.method === 'POST' && url.pathname === '/api/client-advice') {
+        if (!checkWorkerRate(request, 'ai_advice', 25, 60_000)) {
+          return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
         const body = await request.json();
         const advice = await handleClientEngagementAdvice(body, env);
         return new Response(JSON.stringify(advice), {
@@ -233,6 +318,9 @@ export default {
 
       // 6. POST /api/analyze-table - Table Studio Extractor
       if (request.method === 'POST' && url.pathname === '/api/analyze-table') {
+        if (!checkWorkerRate(request, 'ai_table', 15, 60_000)) {
+          return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
         const body = await request.json();
         const result = await handleTableAnalysis(body, env);
         return new Response(JSON.stringify(result), {

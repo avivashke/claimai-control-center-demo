@@ -7,9 +7,9 @@ const AUTH_TOKEN_STORAGE_KEY = 'claimai_auth_token';
 const USER_PASSWORDS_STORAGE_KEY = 'claimai_user_passwords';
 const ADMIN_RESET_CODES_STORAGE_KEY = 'claimai_admin_reset_codes';
 
-// Default fallback password when environment variable is not configured
+// SECURITY NOTE: Demo-only client auth helpers. Never place real production credentials in VITE_* env vars.
 export const DEFAULT_FALLBACK_PASSWORD = 'Demo2026!';
-export const KNOWN_ADMIN_PASSWORDS = ['Demo2026!', 'Demo2026!', 'Demo2026!', 'admin', 'admin123'];
+export const KNOWN_ADMIN_PASSWORDS = ['Demo2026!'];
 
 // Read Environment Variable passwords by user email or role
 export const getEnvPasswordForUser = (email: string, role: UserRole): string | undefined => {
@@ -146,10 +146,14 @@ export const saveResetCodes = (codes: ResetCodeRecord[]): void => {
   localStorage.setItem(ADMIN_RESET_CODES_STORAGE_KEY, JSON.stringify(codes));
 };
 
-// Admin generates a 6-digit one-time reset code for a user
+const resetAttemptTracker = new Map<string, { fails: number; lockUntil: number }>();
+
+// Admin generates a cryptographically random 6-digit one-time reset code
 export const generateAdminResetCode = (userEmail: string): { success: boolean; code: string; message: string } => {
   const cleanEmail = userEmail.trim().toLowerCase();
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  const code = String(100000 + (arr[0] % 900000));
   const now = Date.now();
   const expiresAt = now + 24 * 60 * 60 * 1000; // valid for 24 hours
 
@@ -178,6 +182,11 @@ export const resetPasswordWithAdminCode = async (
   const cleanEmail = email.trim().toLowerCase();
   const cleanCode = code.trim();
 
+  const tracker = resetAttemptTracker.get(cleanEmail);
+  if (tracker && tracker.lockUntil > Date.now()) {
+    return { success: false, message: 'בוצעו ניסיונות כושלים רבים מדי. נסה שוב בעוד 15 דקות.' };
+  }
+
   if (!cleanEmail || !cleanCode || !newPassword) {
     return { success: false, message: 'נא למלא את כל השדות' };
   }
@@ -192,8 +201,15 @@ export const resetPasswordWithAdminCode = async (
   const matchingCode = codes.find(c => c.email === cleanEmail && c.code === cleanCode && c.expiresAt > now);
 
   if (!matchingCode) {
+    const prev = resetAttemptTracker.get(cleanEmail) || { fails: 0, lockUntil: 0 };
+    const nextFails = prev.fails + 1;
+    resetAttemptTracker.set(cleanEmail, {
+      fails: nextFails,
+      lockUntil: nextFails >= 5 ? now + 15 * 60 * 1000 : 0,
+    });
     return { success: false, message: 'קוד האיפוס שגוי או פג תוקפו. פנה למנהל המערכת לקבלת קוד חדש.' };
   }
+  resetAttemptTracker.delete(cleanEmail);
 
   // Save new password
   setUserPassword(cleanEmail, newPassword);

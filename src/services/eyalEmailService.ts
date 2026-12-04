@@ -144,24 +144,32 @@ ${clientCardUrl}
 
   body += `\n---\nבברכה,\nאביב אשכנזי\n${SENDER_EMAIL}\nClaimAI Control Center · ${baseUrl}`;
 
-  // Rich HTML Body for Webhook / API Sending
+  const esc = (v: unknown) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  // Rich HTML Body for Webhook / API Sending (HTML-escaped to prevent injection)
   const htmlBody = `
     <div dir="rtl" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; padding: 24px; border-radius: 12px; max-width: 650px; margin: auto; border: 1px solid #1e293b;">
       <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 12px; margin-bottom: 20px;">
         <span style="background-color: #1e3a8a; color: #93c5fd; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;">ClaimAI CRM · שיתוף הערה</span>
-        <h2 style="color: #ffffff; margin: 10px 0 4px 0; font-size: 20px;">הערה חשובה לגבי ${client.name}</h2>
-        <span style="color: #94a3b8; font-size: 12px;">מאת: ${authorName} · ${timestamp}</span>
+        <h2 style="color: #ffffff; margin: 10px 0 4px 0; font-size: 20px;">הערה חשובה לגבי ${esc(client.name)}</h2>
+        <span style="color: #94a3b8; font-size: 12px;">מאת: ${esc(authorName)} · ${esc(timestamp)}</span>
       </div>
 
       <div style="background-color: #1e293b; border-right: 4px solid #3b82f6; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
         <div style="font-size: 11px; color: #94a3b8; font-weight: bold; margin-bottom: 6px;">תוכן ההערה:</div>
-        <div style="font-size: 14px; color: #f1f5f9; line-height: 1.6; white-space: pre-wrap;">${noteText}</div>
+        <div style="font-size: 14px; color: #f1f5f9; line-height: 1.6; white-space: pre-wrap;">${esc(noteText)}</div>
       </div>
 
       ${resetCode ? `
         <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); border: 1px solid #6366f1; border-radius: 10px; padding: 16px; margin-bottom: 20px; text-align: center;">
           <div style="color: #c7d2fe; font-size: 12px; font-weight: bold; margin-bottom: 4px;">🔑 קוד איפוס סיסמה ראשוני למערכת עבור אייל:</div>
-          <div style="font-size: 28px; font-family: monospace; font-weight: 800; color: #38bdf8; letter-spacing: 4px; margin: 8px 0;">${resetCode}</div>
+          <div style="font-size: 28px; font-family: monospace; font-weight: 800; color: #38bdf8; letter-spacing: 4px; margin: 8px 0;">${esc(resetCode)}</div>
           <div style="color: #94a3b8; font-size: 11px;">קוד זה תקף ל-24 שעות. השתמש בו בכניסה למערכת לקביעת סיסמה אישית קבועה.</div>
         </div>
       ` : ''}
@@ -169,17 +177,17 @@ ${clientCardUrl}
       <div style="background-color: #090d16; border: 1px solid #1e293b; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
         <h3 style="color: #60a5fa; font-size: 13px; margin: 0 0 10px 0; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">📋 פרטי לקוח וקונטקסט מלא</h3>
         <table style="width: 100%; font-size: 12px; color: #cbd5e1; border-collapse: collapse;">
-          <tr><td style="padding: 4px 0; color: #64748b; width: 35%;">שם ומזהה:</td><td style="font-weight: bold; color: #fff;">${client.name} (${client.id})</td></tr>
-          <tr><td style="padding: 4px 0; color: #64748b;">חברה / סוכנות:</td><td>${client.company || '—'}</td></tr>
-          <tr><td style="padding: 4px 0; color: #64748b;">סטטוס:</td><td><span style="background-color: #334155; padding: 2px 6px; border-radius: 4px;">${client.status}</span></td></tr>
-          <tr><td style="padding: 4px 0; color: #64748b;">טלפון:</td><td><a href="tel:${client.phone}" style="color: #38bdf8; text-decoration: none;">${client.phone || '—'}</a></td></tr>
-          <tr><td style="padding: 4px 0; color: #64748b;">אימייל:</td><td><a href="mailto:${client.email}" style="color: #38bdf8; text-decoration: none;">${client.email || '—'}</a></td></tr>
+          <tr><td style="padding: 4px 0; color: #64748b; width: 35%;">שם ומזהה:</td><td style="font-weight: bold; color: #fff;">${esc(client.name)} (${esc(client.id)})</td></tr>
+          <tr><td style="padding: 4px 0; color: #64748b;">חברה / סוכנות:</td><td>${esc(client.company || '—')}</td></tr>
+          <tr><td style="padding: 4px 0; color: #64748b;">סטטוס:</td><td><span style="background-color: #334155; padding: 2px 6px; border-radius: 4px;">${esc(client.status)}</span></td></tr>
+          <tr><td style="padding: 4px 0; color: #64748b;">טלפון:</td><td><a href="tel:${esc(client.phone || '')}" style="color: #38bdf8; text-decoration: none;">${esc(client.phone || '—')}</a></td></tr>
+          <tr><td style="padding: 4px 0; color: #64748b;">אימייל:</td><td><a href="mailto:${esc(client.email || '')}" style="color: #38bdf8; text-decoration: none;">${esc(client.email || '—')}</a></td></tr>
           <tr><td style="padding: 4px 0; color: #64748b;">דורש טיפול:</td><td style="color: ${client.requiresAttention ? '#ef4444' : '#10b981'}; font-weight: bold;">${client.requiresAttention ? 'כן (דחוף) 🚨' : 'לא'}</td></tr>
         </table>
       </div>
 
       <div style="text-align: center; margin: 24px 0;">
-        <a href="${clientCardUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 13px; display: inline-block; box-shadow: 0 4px 12px rgba(37,99,235,0.4);">
+        <a href="${esc(clientCardUrl)}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 13px; display: inline-block; box-shadow: 0 4px 12px rgba(37,99,235,0.4);">
           📂 פתח כרטיס לקוח במערכת ClaimAI
         </a>
       </div>
@@ -188,13 +196,13 @@ ${clientCardUrl}
         <div style="margin-top: 20px; border-top: 1px solid #1e293b; padding-top: 14px;">
           <h4 style="color: #94a3b8; font-size: 12px; margin: 0 0 8px 0;">📜 היסטוריית הערות קודמות:</h4>
           <div style="font-size: 11px; color: #94a3b8; line-height: 1.5;">
-            ${previousNotes.slice(0, 5).map(n => `<div style="background-color: #1e293b; padding: 8px; border-radius: 6px; margin-bottom: 6px;">${n}</div>`).join('')}
+            ${previousNotes.slice(0, 5).map(n => `<div style="background-color: #1e293b; padding: 8px; border-radius: 6px; margin-bottom: 6px;">${esc(n)}</div>`).join('')}
           </div>
         </div>
       ` : ''}
 
       <div style="border-top: 1px solid #1e293b; margin-top: 20px; padding-top: 12px; font-size: 11px; color: #475569; text-align: center;">
-        נשלח על ידי אביב אשכנזי · ${SENDER_EMAIL} · ClaimAI Control Center · ${baseUrl}
+        נשלח על ידי ${esc(authorName)} · ${esc(SENDER_EMAIL)} · ClaimAI Control Center · ${esc(baseUrl)}
       </div>
     </div>
   `;

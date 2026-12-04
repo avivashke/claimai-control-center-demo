@@ -387,12 +387,18 @@ export const mapSheetRowToProductItem = (row: any[], defaultCategory: 'bug' | 'r
   };
 };
 
+const csvSafe = (raw: unknown): string => {
+  const s = String(raw || '');
+  const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${guarded.replace(/"/g, '""')}"`;
+};
+
 // Generate CSV for Claimai_CRM
 export const generateCrmSheetCSV = (clients: Client[]): string => {
-  const headerLine = CRM_EXACT_HEADERS.map(h => `"${h.replace(/"/g, '""')}"`).join(',');
+  const headerLine = CRM_EXACT_HEADERS.map(h => csvSafe(h)).join(',');
   const rowLines = clients.map(c => {
     const row = mapClientToCrmSheetRow(c);
-    return row.map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(',');
+    return row.map(val => csvSafe(val)).join(',');
   });
 
   return '\uFEFF' + [headerLine, ...rowLines].join('\n');
@@ -400,10 +406,10 @@ export const generateCrmSheetCSV = (clients: Client[]): string => {
 
 // Generate CSV for 'לידים חדשים'
 export const generateNewLeadsSheetCSV = (clients: Client[]): string => {
-  const headerLine = NEW_LEADS_EXACT_HEADERS.map(h => `"${h.replace(/"/g, '""')}"`).join(',');
+  const headerLine = NEW_LEADS_EXACT_HEADERS.map(h => csvSafe(h)).join(',');
   const rowLines = clients.map(c => {
     const row = mapClientToNewLeadRow(c);
-    return row.map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(',');
+    return row.map(val => csvSafe(val)).join(',');
   });
 
   return '\uFEFF' + [headerLine, ...rowLines].join('\n');
@@ -433,7 +439,7 @@ export const generateProductSheetCSV = (items: ProductItem[]): string => {
     'הערות'
   ];
 
-  const headerLine = headers.map(h => `"${h.replace(/"/g, '""')}"`).join(',');
+  const headerLine = headers.map(h => csvSafe(h)).join(',');
   const rowLines = items.map(item => [
     item.id,
     item.category === 'bug' ? 'תקלה / באג' : 'רודמאפ',
@@ -454,7 +460,7 @@ export const generateProductSheetCSV = (items: ProductItem[]): string => {
     String(item.daysOpen || 0),
     item.health || '',
     item.notes || ''
-  ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+  ].map(val => csvSafe(val)).join(','));
 
   return '\uFEFF' + [headerLine, ...rowLines].join('\n');
 };

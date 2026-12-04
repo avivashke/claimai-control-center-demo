@@ -23,11 +23,20 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment variables
+# Environment variables & Cloudflare state
 .env
-.env.production
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler
 .andromity/
 
-# SQLite database files
+# SQLite database & WhatsApp session files
 *.sqlite
+*.sqlite*
+*.db
 claimai-local.sqlite
+server/.wwebjs_auth/
+.wwebjs_auth/
+.wwebjs_cache/

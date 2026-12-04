@@ -50,8 +50,23 @@ const HEBREW_COLUMN_DICTIONARY: Record<string, { label: string; type: ColumnType
   notes: { label: 'הערות', type: 'string' }
 };
 
-// Parse Excel (xlsx, xls, csv) via SheetJS
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_ROWS = 5000;
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeRowKeys(obj: Record<string, any>): Record<string, any> {
+  const clean: Record<string, any> = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (!UNSAFE_KEYS.has(k)) clean[k] = v;
+  }
+  return clean;
+}
+
+// Parse Excel (xlsx, xls, csv) via SheetJS with size & row caps
 export const parseExcelFile = async (file: File): Promise<{ headers: string[]; rows: Record<string, any>[] }> => {
+  if (file.size > MAX_IMPORT_BYTES) {
+    throw new Error('קובץ הייבוא חורג ממגבלת 5MB');
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -62,14 +77,15 @@ export const parseExcelFile = async (file: File): Promise<{ headers: string[]; r
         const worksheet = workbook.Sheets[firstSheetName];
         
         // Convert to JSON with headers
-        const rawJson: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+        const rawJson: any[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' }).slice(0, MAX_IMPORT_ROWS);
         if (rawJson.length === 0) {
           resolve({ headers: [], rows: [] });
           return;
         }
 
-        const headers = Object.keys(rawJson[0]);
-        resolve({ headers, rows: rawJson });
+        const cleanRows = rawJson.map((r) => sanitizeRowKeys(r));
+        const headers = Object.keys(cleanRows[0]);
+        resolve({ headers, rows: cleanRows });
       } catch (err) {
         reject(err);
       }
@@ -89,18 +105,22 @@ export const parseRawText = (text: string): { headers: string[]; rows: Record<st
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const headers = Object.keys(parsed[0]);
-        return { headers, rows: parsed };
+        const cleanRows = parsed.slice(0, MAX_IMPORT_ROWS).map((r) => sanitizeRowKeys(r));
+        const headers = Object.keys(cleanRows[0]);
+        return { headers, rows: cleanRows };
       }
     } catch {}
   }
 
   // Parse as CSV/TSV
-  const lines = trimmed.split('\n').filter(l => l.trim().length > 0);
+  const lines = trimmed.split('\n').filter(l => l.trim().length > 0).slice(0, MAX_IMPORT_ROWS + 1);
   if (lines.length === 0) return { headers: [], rows: [] };
 
   const delimiter = lines[0].includes('\t') ? '\t' : lines[0].includes(',') ? ',' : ';';
-  const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^["']|["']$/g, ''));
+  const headers = lines[0]
+    .split(delimiter)
+    .map(h => h.trim().replace(/^["']|["']$/g, ''))
+    .filter(h => !UNSAFE_KEYS.has(h));
   const rows: Record<string, any>[] = [];
 
   for (let i = 1; i < lines.length; i++) {

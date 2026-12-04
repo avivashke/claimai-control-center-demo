@@ -64,7 +64,12 @@ export const NewTicketModal: React.FC<NewTicketModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-ticket-modal-title"
+    >
       <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -75,20 +80,22 @@ export const NewTicketModal: React.FC<NewTicketModalProps> = ({
                 ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
                 : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
             }`}>
-              {category === 'bug' ? <Bug className="w-5 h-5" /> : <Compass className="w-5 h-5" />}
+              {category === 'bug' ? <Bug className="w-5 h-5" aria-hidden="true" /> : <Compass className="w-5 h-5" aria-hidden="true" />}
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">
+              <h2 id="new-ticket-modal-title" className="text-base font-bold text-white">
                 {category === 'bug' ? 'דיווח על תקלה / באג (Fix)' : 'הוספת דרישת מוצר (Roadmap)'}
               </h2>
               <span className="text-xs text-slate-400 font-mono">מזהה פנייה: {currentId}</span>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="סגור חלון פניית מוצר"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all"
+            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

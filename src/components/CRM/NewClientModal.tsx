@@ -62,26 +62,38 @@ export const NewClientModal: React.FC<NewClientModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-client-modal-title"
+    >
       <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
         
         {/* Header */}
         <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-850">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
-              <UserPlus className="w-5 h-5" />
+              <UserPlus className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">הוספת ליד / לקוח חדש</h2>
+              <h2 id="new-client-modal-title" className="text-base font-bold text-white">הוספת ליד / לקוח חדש</h2>
               <span className="text-xs text-slate-400 font-mono">מזהה: {nextId}</span>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="סגור חלון הוספת לקוח"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all"
+            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
+        </div>
+
+        {/* Section 11 Synthetic Demo Notice */}
+        <div className="mx-5 mt-4 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+          סביבת הדגמה ציבורית (סעיף 11): הנתונים נשמרים מקומית בדפדפן בלבד. נא להזין פרטי דמה סינתטיים בלבד.
         </div>
 
         {/* Form */}

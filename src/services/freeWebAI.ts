@@ -31,9 +31,10 @@ const STORAGE_FREE_AI_ENABLED = 'claimai_free_web_ai';
 const REQUEST_TIMEOUT_MS = 22000;
 const REFERERRER = 'claimai-control-center';
 
+// Privacy-first: external Web AI calls are OPT-IN only (Amendment 13)
 export const isFreeWebAIEnabled = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return localStorage.getItem(STORAGE_FREE_AI_ENABLED) !== 'false';
+  return localStorage.getItem(STORAGE_FREE_AI_ENABLED) === 'true';
 };
 
 export const setFreeWebAIEnabled = (enabled: boolean): void => {
@@ -343,13 +344,10 @@ const callPollinationsText = async (
  */
 const runProviderChain = async (
   messages: Array<{ role: string; content: string }>,
-  prompt: string,
-  system: string
+  _prompt: string,
+  _system: string
 ): Promise<ProviderResult | null> => {
-  const chatResult = await callPollinationsChat(FREE_CHAT_MODEL, messages);
-  if (chatResult) return chatResult;
-  // גיבוי: נקודת הקצה הפשוטה (GET) של אותו ספק
-  return await callPollinationsText(prompt, system, FREE_CHAT_MODEL);
+  return await callPollinationsChat(FREE_CHAT_MODEL, messages);
 };
 
 const buildSystemPrompt = (): string =>

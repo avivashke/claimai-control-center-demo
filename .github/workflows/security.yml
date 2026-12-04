@@ -1,0 +1,41 @@
+name: Security & Build Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Check for tracked secret or database files
+        run: |
+          if git ls-files | grep -E '(^\.env$|^\.env\.[^e]|^\.dev\.vars|\.sqlite|\.db$|\.wwebjs_auth)'; then
+            echo "::error::Sensitive environment, database, or session file is tracked in git!"
+            exit 1
+          fi
+
+      - name: Syntax check Worker & local server
+        run: |
+          node --check cloudflare-worker/worker.js
+          node --check server/index.js
+
+      - name: Install dependencies, build & audit
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm audit --audit-level=high || echo "::warning::Review npm audit advisories"

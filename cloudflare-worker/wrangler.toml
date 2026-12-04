@@ -9,7 +9,7 @@ binding = "AI"
 
 # Environment Variables (Non-sensitive)
 [vars]
-CORS_ORIGIN = "*"
+CORS_ORIGIN = "https://claimai-demo.avivashke95.workers.dev,http://localhost:5173,http://127.0.0.1:5173"
 DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 

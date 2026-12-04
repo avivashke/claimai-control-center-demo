@@ -1,18 +1,24 @@
 import { Client, ProductItem, Contact, CustomTable, AppUser } from '../types';
 import { db, saveMultipleClients } from './db';
 
-// Convert array of objects to standard CSV string with UTF-8 BOM
+const sanitizeCsvFormula = (raw: unknown): string => {
+  const s = String(raw ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) return `'${s}`;
+  return s;
+};
+
+// Convert array of objects to standard CSV string with UTF-8 BOM (formula-injection safe)
 export const arrayToCSV = (data: Record<string, any>[], explicitHeaders?: string[]): string => {
   if (!data || data.length === 0) return '';
   const headers = explicitHeaders || Object.keys(data[0]);
   
-  const headerLine = headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(',');
+  const headerLine = headers.map(h => `"${sanitizeCsvFormula(h).replace(/"/g, '""')}"`).join(',');
   const rowLines = data.map(item => {
     return headers.map(h => {
       let val = item[h];
       if (val === undefined || val === null) val = '';
       if (typeof val === 'object') val = JSON.stringify(val);
-      return `"${String(val).replace(/"/g, '""')}"`;
+      return `"${sanitizeCsvFormula(val).replace(/"/g, '""')}"`;
     }).join(',');
   });
 
@@ -111,8 +117,9 @@ export const parseCSVString = (csvText: string): Record<string, any>[] => {
     }
     rowValues.push(currentVal);
 
-    const obj: Record<string, any> = {};
+    const obj: Record<string, any> = Object.create(null);
     headers.forEach((h, colIdx) => {
+      if (h === '__proto__' || h === 'constructor' || h === 'prototype') return;
       let val = rowValues[colIdx] ? rowValues[colIdx].trim() : '';
       if (val.startsWith('"') && val.endsWith('"')) {
         val = val.substring(1, val.length - 1);
